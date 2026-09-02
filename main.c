@@ -19,8 +19,13 @@ typedef struct {
     float *vx, *vy; // velocity measured in px/s
     float *initial_mass;
     float *mass;
+    float *radius;
     int active_count;
 } ParticlePool;
+
+float calculate_particle_radius(float particle_mass) {
+    return BASE_RADIUS * sqrt(particle_mass);
+}
 
 void init_particle_pool(ParticlePool* particle_pool, int seed) {
     if (seed == -1) {
@@ -36,6 +41,7 @@ void init_particle_pool(ParticlePool* particle_pool, int seed) {
     particle_pool->vx = (float *)_aligned_malloc(INITIAL_AMT_PARTICLES * sizeof(float), 32);
     particle_pool->vy = (float *)_aligned_malloc(INITIAL_AMT_PARTICLES * sizeof(float), 32);
     particle_pool->mass = (float *)_aligned_malloc(INITIAL_AMT_PARTICLES * sizeof(float), 32);
+    particle_pool->radius = (float *)_aligned_malloc(INITIAL_AMT_PARTICLES * sizeof(float), 32);
     particle_pool->initial_mass = (float *)_aligned_malloc(INITIAL_AMT_PARTICLES * sizeof(float), 32);
     particle_pool->active_count = INITIAL_AMT_PARTICLES;
 
@@ -46,7 +52,8 @@ void init_particle_pool(ParticlePool* particle_pool, int seed) {
         particle_pool->vx[i] = ((float)rand()/(float)RAND_MAX * 2.0 - 1.0) * INITIAL_MAX_VELOCITY;
         particle_pool->vy[i] = ((float)rand()/(float)RAND_MAX * 2.0 - 1.0) * INITIAL_MAX_VELOCITY;
         particle_pool->initial_mass[i] = ((float)rand()/(float)RAND_MAX) * INITIAL_MAX_MASS;
-        particle_pool->mass[i] = ((float)rand()/(float)RAND_MAX) * INITIAL_MAX_MASS;
+        particle_pool->mass[i] = particle_pool->initial_mass[i];
+        particle_pool->radius[i] = calculate_particle_radius(particle_pool->mass[i]);
     }
 }
 
@@ -55,12 +62,9 @@ void cleanup_particle_pool(ParticlePool* particle_pool) {
     _aligned_free(particle_pool->y);
     _aligned_free(particle_pool->vx);
     _aligned_free(particle_pool->vy);
-    _aligned_free(particle_pool->initial_mass);
     _aligned_free(particle_pool->mass);
-}
-
-float calculate_particle_radius(float particle_mass) {
-    return BASE_RADIUS * sqrt(particle_mass);
+    _aligned_free(particle_pool->radius);
+    _aligned_free(particle_pool->initial_mass);
 }
 
 // Calculates the color of a particle based on it's mass and
@@ -224,8 +228,8 @@ int detect_collision(ParticlePool* particle_pool, int i, int j) {
     float dist_y = particle_pool->y[j] - particle_pool->y[i];
     float dist_sqrd = dist_x*dist_x + dist_y*dist_y;
 
-    float radius_i = calculate_particle_radius(particle_pool->mass[i]);
-    float radius_j = calculate_particle_radius(particle_pool->mass[j]);
+    float radius_i = particle_pool->radius[i];
+    float radius_j = particle_pool->radius[j];
 
     if (dist_sqrd < (radius_i + radius_j)*(radius_i + radius_j)) {
         return 1;
@@ -251,6 +255,7 @@ void merge_colliding_masses(ParticlePool* particle_pool) {
                 particle_pool->vx[i] = new_vx;
                 particle_pool->vy[i] = new_vy;
                 particle_pool->mass[i] = new_mass;
+                particle_pool->radius[i] = calculate_particle_radius(new_mass);
 
                 swap_particles(particle_pool, j, particle_pool->active_count - 1);
                 particle_pool->active_count--;
@@ -293,7 +298,7 @@ int main() {
 
         // HUD
         DrawFPS(20, 20);
-        DrawText(TextFormat("Gravity Math: %.3f ms", physics_ms), 20, 100, 20, GREEN);
+        DrawText(TextFormat("Physics: %.3f ms", physics_ms), 20, 100, 20, GREEN);
         DrawText(TextFormat("Collision Pass: %.3f ms", collision_ms), 20, 125, 20, RED);
 
         EndDrawing();
