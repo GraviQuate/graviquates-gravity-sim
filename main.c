@@ -223,15 +223,25 @@ void swap_particles(ParticlePool* particle_pool, int i, int j) {
     particle_pool->mass[i] = particle_pool->mass[j];
 }
 
-int detect_collision(ParticlePool* particle_pool, int i, int j) {
+// This function is called potentially millions of times
+// to avoid function call overhead, we tell gcc to inline it
+static inline int detect_collision(ParticlePool* particle_pool, int i, int j) {
     float dist_x = particle_pool->x[j] - particle_pool->x[i];
+    float r_sum = particle_pool->radius[i] + particle_pool->radius[j];
+
+    if (fabsf(dist_x) >= r_sum) {
+        return 0;
+    }
+
     float dist_y = particle_pool->y[j] - particle_pool->y[i];
+
+    if (fabsf(dist_y) >= r_sum) {
+        return 0;
+    }
+
     float dist_sqrd = dist_x*dist_x + dist_y*dist_y;
 
-    float radius_i = particle_pool->radius[i];
-    float radius_j = particle_pool->radius[j];
-
-    if (dist_sqrd < (radius_i + radius_j)*(radius_i + radius_j)) {
+    if (dist_sqrd < r_sum*r_sum) {
         return 1;
     }
     return 0;
