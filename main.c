@@ -20,11 +20,23 @@ typedef struct {
     float *initial_mass;
     float *mass;
     float *radius;
+    Color *color;
     int active_count;
 } ParticlePool;
 
 float calculate_particle_radius(float particle_mass) {
     return BASE_RADIUS * sqrt(particle_mass);
+}
+
+// Calculates the color of a particle based on it's mass and
+// the amount of colors available in the pallete
+Color calculate_particle_color(float particle_mass, float initial_mass) {
+    float t = log2f(particle_mass / initial_mass) / 6.0f;
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+
+    // Smooth gradient from Blue (220) down to Red (0)
+    return ColorFromHSV((1.0f - t) * 220.0f, 0.85f, 0.95f);
 }
 
 void init_particle_pool(ParticlePool* particle_pool, int seed) {
@@ -44,6 +56,7 @@ void init_particle_pool(ParticlePool* particle_pool, int seed) {
     particle_pool->radius = (float *)_aligned_malloc(INITIAL_AMT_PARTICLES * sizeof(float), 32);
     particle_pool->initial_mass = (float *)_aligned_malloc(INITIAL_AMT_PARTICLES * sizeof(float), 32);
     particle_pool->active_count = INITIAL_AMT_PARTICLES;
+    particle_pool->color = (Color *)_aligned_malloc(INITIAL_AMT_PARTICLES * sizeof(Color), 32);
 
     // Set random values for particle properties
     for (int i = 0; i < INITIAL_AMT_PARTICLES; i++) {
@@ -54,6 +67,7 @@ void init_particle_pool(ParticlePool* particle_pool, int seed) {
         particle_pool->initial_mass[i] = ((float)rand()/(float)RAND_MAX) * INITIAL_MAX_MASS;
         particle_pool->mass[i] = particle_pool->initial_mass[i];
         particle_pool->radius[i] = calculate_particle_radius(particle_pool->mass[i]);
+        particle_pool->color[i] = calculate_particle_color(particle_pool->mass[i], particle_pool->mass[i]);
     }
 }
 
@@ -65,23 +79,6 @@ void cleanup_particle_pool(ParticlePool* particle_pool) {
     _aligned_free(particle_pool->mass);
     _aligned_free(particle_pool->radius);
     _aligned_free(particle_pool->initial_mass);
-}
-
-// Calculates the color of a particle based on it's mass and
-// the amount of colors available in the pallete
-int calculate_particle_color(float particle_mass, float initial_mass, int amt_colors) {
-    float ratio = particle_mass / initial_mass;
-    if (ratio < 1.0) {
-        ratio = 1.0;
-    }
-
-    int tier = (int)log2f(ratio);
-
-    if (tier >= amt_colors) {
-        tier = amt_colors-1;
-    }
-
-    return tier;
 }
 
 #ifdef USE_AVX2
@@ -266,6 +263,7 @@ void merge_colliding_masses(ParticlePool* particle_pool) {
                 particle_pool->vy[i] = new_vy;
                 particle_pool->mass[i] = new_mass;
                 particle_pool->radius[i] = calculate_particle_radius(new_mass);
+                particle_pool->color[i] = calculate_particle_color(new_mass, particle_pool->initial_mass[i]);
 
                 swap_particles(particle_pool, j, particle_pool->active_count - 1);
                 particle_pool->active_count--;
@@ -277,8 +275,6 @@ void merge_colliding_masses(ParticlePool* particle_pool) {
 
 int main() {
     ParticlePool particle_pool;
-    Color palette[] = { GOLD, ORANGE, RED, BLUE, PURPLE };
-    int amt_colors = sizeof(palette) / sizeof(Color);
 
     // Raylib init
     SetConfigFlags(FLAG_MSAA_4X_HINT);
@@ -300,16 +296,28 @@ int main() {
         BeginDrawing();
         ClearBackground(BLACK);
 
+        double t2 = GetTime();
         for (int i = 0; i < particle_pool.active_count; i++) {
-            float r = calculate_particle_radius(particle_pool.mass[i]);
-            Color c = palette[calculate_particle_color(particle_pool.mass[i], particle_pool.initial_mass[i], amt_colors)];
-            DrawCircleV((Vector2){particle_pool.x[i], particle_pool.y[i]}, r, c);
+            float r = particle_pool.radius[i];
+            Color c = particle_pool.color[i];
+            // DrawCircleV((Vector2){particle_pool.x[i], particle_pool.y[i]}, r, c);
+
+            if (r <= 1.5f) {
+                DrawPixelV((Vector2){ particle_pool.x[i], particle_pool.y[i] }, c);
+            } else if (r <= 3.0f) {
+                DrawRectangle(particle_pool.x[i] - r, particle_pool.y[i] - r, (int)(r * 2), (int)(r * 2), c);
+            } else {
+                DrawCircleV((Vector2){ particle_pool.x[i], particle_pool.y[i] }, r, c);
+            }
         }
+        double draw_ms = (GetTime() - t2) * 1000.0;
 
         // HUD
         DrawFPS(20, 20);
+        DrawText(TextFormat("%d Particles", particle_pool.active_count), WINDOW_WIDTH-220, 20, 20, GREEN);
         DrawText(TextFormat("Physics: %.3f ms", physics_ms), 20, 100, 20, GREEN);
         DrawText(TextFormat("Collision Pass: %.3f ms", collision_ms), 20, 125, 20, RED);
+        DrawText(TextFormat("Draw Time: %.3f ms", draw_ms), 20, 150, 20, BLUE);
 
         EndDrawing();
     }
