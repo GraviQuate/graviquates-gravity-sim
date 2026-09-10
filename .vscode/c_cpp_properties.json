@@ -1,0 +1,41 @@
+{
+  "configurations": [
+    {
+      "name": "AVX2",
+      "includePath": [
+        "${workspaceFolder}/**",
+        "C:/raylib/raylib/src"
+      ],
+      "defines": [
+        "_DEBUG",
+        "UNICODE",
+        "_UNICODE",
+        "USE_AVX2"
+      ],
+      "compilerPath": "C:/msys64/ucrt64/bin/gcc.exe",
+      "compilerArgs": [
+        "-mavx2",
+        "-mfma"
+      ],
+      "cStandard": "c11",
+      "intelliSenseMode": "windows-gcc-x64"
+    },
+    {
+      "name": "Scalar",
+      "includePath": [
+        "${workspaceFolder}/**",
+        "C:/raylib/raylib/src"
+      ],
+      "defines": [
+        "_DEBUG",
+        "UNICODE",
+        "_UNICODE"
+      ],
+      "compilerPath": "C:/msys64/ucrt64/bin/gcc.exe",
+      "compilerArgs": [],
+      "cStandard": "c11",
+      "intelliSenseMode": "windows-gcc-x64"
+    }
+  ],
+  "version": 4
+}
