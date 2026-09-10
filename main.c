@@ -171,7 +171,7 @@ void update_particle_properties_avx2(ParticlePool* particle_pool) {
         particle_pool->y[i] += particle_pool->vy[i] * f_dt;
     }
 }
-#endif
+#else
 
 void update_particle_properties_scalar(ParticlePool* particle_pool) {
     float dt = GetFrameTime();
@@ -202,6 +202,7 @@ void update_particle_properties_scalar(ParticlePool* particle_pool) {
         particle_pool->y[i] += particle_pool->vy[i] * dt;
     }
 }
+#endif
 
 
 void update_particle_properties(ParticlePool* particle_pool) {
