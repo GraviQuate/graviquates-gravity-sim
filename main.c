@@ -14,6 +14,12 @@ const float GRAVITATIONAL_CONSTANT = 5.0;
 const float EPSILON = 5.0; // Softening parameter to avoid inf velocities
 const float BASE_RADIUS = 0.5;
 
+#ifdef USE_AVX2
+const char* BUILD_TYPE = "avx2";
+#else
+const char* BUILD_TYPE = "scalar";
+#endif
+
 typedef struct {
     float *x, *y;
     float *vx, *vy; // velocity measured in px/s
@@ -23,6 +29,57 @@ typedef struct {
     Color *color;
     int active_count;
 } ParticlePool;
+
+#define MAX_RECORDED_FRAMES 100000;
+
+typedef struct {
+    int particle_count;
+    float physics_ms;
+    float collision_ms;
+    float draw_ms;
+    float total_ms;
+} FrameLog;
+
+typedef struct {
+    FrameLog* frame_logs;
+    int count;
+    int capacity;
+} SimulationLog;
+
+void init_logger(SimulationLog* sim_log) {
+    sim_log->count = 0;
+    sim_log->capacity = MAX_RECORDED_FRAMES;
+    sim_log->frame_logs = (FrameLog*) malloc(sim_log->capacity * sizeof(FrameLog));
+}
+
+void cleanup_logger(SimulationLog* sim_log) {
+    free(sim_log->frame_logs);
+}
+
+void dump_sim_log_to_csv(SimulationLog* sim_log) {
+    char filename[20];
+    sprintf(filename, "sim_log_%s.csv", BUILD_TYPE);
+    FILE* f = fopen(filename, "w");
+
+    if (!f) {
+        printf("Failed to open file %s for logging", filename);
+        return;
+    }
+
+    fprintf(f, "active_particles,physics_ms,collision_ms,draw_ms,total_frame_ms\n");
+    for (int i = 0; i < sim_log->count; i++) {
+        fprintf(f, "%d,%f,%f,%f,%f\n",
+            sim_log->frame_logs[i].particle_count,
+            sim_log->frame_logs[i].physics_ms,
+            sim_log->frame_logs[i].collision_ms,
+            sim_log->frame_logs[i].draw_ms,
+            sim_log->frame_logs[i].total_ms
+        );
+    }
+
+    fclose(f);
+    printf("Wrote %d frame logs to %s\n", sim_log->count, filename);
+}
 
 float calculate_particle_radius(float particle_mass) {
     return BASE_RADIUS * sqrt(particle_mass);
@@ -276,16 +333,20 @@ void merge_colliding_masses(ParticlePool* particle_pool) {
 
 int main() {
     ParticlePool particle_pool;
+    SimulationLog sim_log;
 
     // Raylib init
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "GraviQuate's Gravity Simulation");
     // SetTargetFPS(165);
 
-    // Particle Pool init
+    // Simulation init
     init_particle_pool(&particle_pool, SEED);
+    init_logger(&sim_log);
 
     while (!WindowShouldClose()) {
+        double frame_start_ms = GetTime();
+
         double t0 = GetTime();
         update_particle_properties(&particle_pool);
         double physics_ms = (GetTime() - t0) * 1000.0;
@@ -311,6 +372,7 @@ int main() {
                 DrawCircleV((Vector2){ particle_pool.x[i], particle_pool.y[i] }, r, c);
             }
         }
+
         double draw_ms = (GetTime() - t2) * 1000.0;
 
         // HUD
@@ -320,13 +382,27 @@ int main() {
         DrawText(TextFormat("Collision Pass: %.3f ms", collision_ms), 20, 125, 20, RED);
         DrawText(TextFormat("Draw Time: %.3f ms", draw_ms), 20, 150, 20, BLUE);
 
+        double frame_end_ms = (GetTime() - frame_start_ms) * 1000.0;
+
+        if (sim_log.count < sim_log.capacity) {
+            sim_log.frame_logs[sim_log.count++] = (FrameLog){
+                .particle_count = particle_pool.active_count,
+                .physics_ms = physics_ms,
+                .collision_ms = collision_ms,
+                .draw_ms = draw_ms,
+                .total_ms = frame_end_ms
+            };
+        }
+
         EndDrawing();
     }
 
     // Raylib cleanup
     CloseWindow();
 
-    // Particle pool cleanup
+    // Simulation cleanup
     cleanup_particle_pool(&particle_pool);
+    dump_sim_log_to_csv(&sim_log);
+    cleanup_logger(&sim_log);
     return 0;
 }
