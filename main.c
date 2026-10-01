@@ -121,7 +121,7 @@ void init_particle_pool(ParticlePool* particle_pool, int seed) {
         particle_pool->y[i] = ((float)rand()/(float)(RAND_MAX)) * WINDOW_HEIGHT;
         particle_pool->vx[i] = ((float)rand()/(float)RAND_MAX * 2.0 - 1.0) * INITIAL_MAX_VELOCITY;
         particle_pool->vy[i] = ((float)rand()/(float)RAND_MAX * 2.0 - 1.0) * INITIAL_MAX_VELOCITY;
-        particle_pool->initial_mass[i] = ((float)rand()/(float)RAND_MAX) * INITIAL_MAX_MASS;
+        particle_pool->initial_mass[i] = 0.5 + ((float)rand()/(float)RAND_MAX) * INITIAL_MAX_MASS;
         particle_pool->mass[i] = particle_pool->initial_mass[i];
         particle_pool->radius[i] = calculate_particle_radius(particle_pool->mass[i]);
         particle_pool->color[i] = calculate_particle_color(particle_pool->mass[i], particle_pool->mass[i]);
@@ -270,12 +270,13 @@ void update_particle_properties(ParticlePool* particle_pool) {
     #endif
 }
 
-void swap_particles(ParticlePool* particle_pool, int i, int j) {
-    particle_pool->x[i] = particle_pool->x[j];
-    particle_pool->y[i] = particle_pool->y[j];
-    particle_pool->vx[i] = particle_pool->vx[j];
-    particle_pool->vy[i] = particle_pool->vy[j];
-    particle_pool->mass[i] = particle_pool->mass[j];
+void copy_particle(ParticlePool* particle_pool, int source_idx, int dest_idx) {
+    particle_pool->x[dest_idx] = particle_pool->x[source_idx];
+    particle_pool->y[dest_idx] = particle_pool->y[source_idx];
+    particle_pool->vx[dest_idx] = particle_pool->vx[source_idx];
+    particle_pool->vy[dest_idx] = particle_pool->vy[source_idx];
+    particle_pool->mass[dest_idx] = particle_pool->mass[source_idx];
+    particle_pool->initial_mass[dest_idx] = particle_pool->initial_mass[source_idx];
 }
 
 // This function is called potentially millions of times
@@ -323,7 +324,7 @@ void merge_colliding_masses(ParticlePool* particle_pool) {
                 particle_pool->radius[i] = calculate_particle_radius(new_mass);
                 particle_pool->color[i] = calculate_particle_color(new_mass, particle_pool->initial_mass[i]);
 
-                swap_particles(particle_pool, j, particle_pool->active_count - 1);
+                copy_particle(particle_pool, particle_pool->active_count - 1, j);
                 particle_pool->active_count--;
                 j--;
             }
