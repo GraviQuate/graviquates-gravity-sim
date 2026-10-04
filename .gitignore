@@ -1,5 +1,6 @@
-# Builds
+# Builds and artifacts
 *.exe
+build/
 
 # Logs
 *.csv
