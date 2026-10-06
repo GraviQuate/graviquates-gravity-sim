@@ -1,3 +1,5 @@
+#pragma once
+
 typedef struct framelog FrameLog;
 typedef struct simlog SimulationLog;
 

@@ -11,7 +11,7 @@ BASE_CFLAGS = -Wall -Wextra $(INCLUDES) -MMD -MP
 SCALAR_CFLAGS = -O2 -fno-tree-vectorize
 AVX2_CFLAGS = -O3 -mavx2 -mfma -DUSE_AVX2
 
-SRCS = src/main.c src/log.c
+SRCS = src/main.c src/log.c src/config.c src/particle_pool.c src/scenarios.c
 SCALAR_OBJS = $(SRCS:src/%.c=build/scalar/%.o)
 AVX2_OBJS = $(SRCS:src/%.c=build/avx2/%.o)
 

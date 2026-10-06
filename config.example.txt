@@ -1,0 +1,30 @@
+# Example config file for GraviQuate's Gravity Simulation
+# Copy this file into config.txt to start
+
+# Size of the executable's window
+window_width = 1280
+window_height = 720
+
+# Any specific seed will produce the same initial conditions
+# -1 will produce a random seed
+seed = -1
+
+# Max number of particles the internal particle pool struct can hold
+particle_capacity = 1000
+
+# Max value assigned to velocity and mass on initialization
+# Some scenarios might ignore this
+init_rand_max_velocity_per_axis = 0.0
+init_rand_max_mass = 20.0
+
+gravitational_constant = 5.0
+
+# Softening parameter to avoid velocities ballooning to really high values
+# when two particles are very close to each other
+epsilon = 1.0
+
+# Value used to scale the radius of a particle based on its mass
+base_radius = 0.5
+
+# Max number of frames the performance logger can hold
+sim_log_frame_capacity = 100000

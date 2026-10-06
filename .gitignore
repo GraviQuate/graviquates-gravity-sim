@@ -4,3 +4,6 @@ build/
 
 # Logs
 *.csv
+
+# config files
+*config.txt
