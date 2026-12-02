@@ -14,8 +14,8 @@ typedef struct {
     int capacity;
 } ParticlePool;
 
-void init_particle_pool(ParticlePool* particle_pool, int capacity, int seed);
+void init_particle_pool(ParticlePool* particle_pool, int capacity);
 void cleanup_particle_pool(ParticlePool* particle_pool);
-float calculate_particle_radius(float particle_mass, Config* config);
+float calculate_particle_radius(float particle_mass, float base_radius);
 Color calculate_particle_color(float particle_mass, float initial_mass);
 void copy_particle(ParticlePool* particle_pool, int source_idx, int dest_idx);

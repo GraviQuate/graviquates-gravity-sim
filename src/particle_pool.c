@@ -6,15 +6,7 @@
 #include "raylib.h"
 #include "config.h"
 
-void init_particle_pool(ParticlePool* particle_pool, int capacity, int seed) {
-    if (seed == -1) {
-        srand(time(NULL));
-    }
-    else {
-        srand(seed);
-    }
-
-    // Allocate memory
+void init_particle_pool(ParticlePool* particle_pool, int capacity) {
     particle_pool->x = (float *)_aligned_malloc(capacity * sizeof(float), 32);
     particle_pool->y = (float *)_aligned_malloc(capacity * sizeof(float), 32);
     particle_pool->vx = (float *)_aligned_malloc(capacity * sizeof(float), 32);
@@ -38,8 +30,8 @@ void cleanup_particle_pool(ParticlePool* particle_pool) {
     _aligned_free(particle_pool->color);
 }
 
-float calculate_particle_radius(float particle_mass, Config* config) {
-    return config->base_radius * sqrt(particle_mass);
+float calculate_particle_radius(float particle_mass, float base_radius) {
+    return base_radius * sqrt(particle_mass);
 }
 
 // Calculates the color of a particle based on it's mass and
